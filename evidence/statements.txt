@@ -1,0 +1,256 @@
+structure Delone.Data {d : ℕ} (X : Set (E d)) (R : ℝ) : Prop
+number of parameters: 3
+fields:
+  Delone.Data.positive : 0 < R
+  Delone.Data.cover : ∀ (z : E d), ∃ x, dist z ↑x ≤ R
+  Delone.Data.spacing : ∃ σ, 0 < σ ∧ ∀ (x y : ↑X), dist ↑x ↑y < σ → x = y
+constructor:
+  Delone.Data.mk {d : ℕ} {X : Set (E d)} {R : ℝ} (positive : 0 < R) (cover : ∀ (z : E d), ∃ x, dist z ↑x ≤ R)
+    (spacing : ∃ σ, 0 < σ ∧ ∀ (x y : ↑X), dist ↑x ↑y < σ → x = y) : Data X R
+structure Delone.Match {d : ℕ} (X Y : Set (E d)) (t : ℝ) (x y : E d) (g : Motion d) : Prop
+number of parameters: 7
+fields:
+  Delone.Match.center : g x = y
+  Delone.Match.mem : ∀ (z : E d), dist z x ≤ t → (z ∈ X ↔ g z ∈ Y)
+constructor:
+  Delone.Match.mk {d : ℕ} {X Y : Set (E d)} {t : ℝ} {x y : E d} {g : Motion d} (center : g x = y)
+    (mem : ∀ (z : E d), dist z x ≤ t → (z ∈ X ↔ g z ∈ Y)) : Match X Y t x y g
+def Delone.Few : {d : ℕ} → Set (E d) → ℝ → ℕ → Prop :=
+fun {d} X t m => Finite (Classes X t) ∧ number X t ≤ m
+def Delone.Occurs : {d : ℕ} → Set (E d) → Set (E d) → ℝ → Prop :=
+fun {d} X Y ρ => ∀ (y : ↑Y), ∃ x u, Match Y X ρ (↑y) (↑x) u
+structure Delone.Conclusion {d : ℕ} (X : Set (E d)) (ρ : ℝ) (m : ℕ) : Prop
+number of parameters: 4
+fields:
+  Delone.Conclusion.extendsMatch : ∀ (x y : ↑X) (g : Motion d), Match X X ρ (↑x) (↑y) g → Symmetry X g
+  Delone.Conclusion.samePartition : types X ρ = orbits X
+  Delone.Conclusion.finiteOrbits : Finite (Quotient (orbits X))
+  Delone.Conclusion.exactCount : Nat.card (Quotient (orbits X)) = number X ρ
+  Delone.Conclusion.atMost : Nat.card (Quotient (orbits X)) ≤ m
+  Delone.Conclusion.determines : ∀ (Y : Set (E d)), Y.Nonempty → Occurs X Y ρ → ∃ g, ⇑g '' X = Y
+constructor:
+  Delone.Conclusion.mk {d : ℕ} {X : Set (E d)} {ρ : ℝ} {m : ℕ}
+    (extendsMatch : ∀ (x y : ↑X) (g : Motion d), Match X X ρ (↑x) (↑y) g → Symmetry X g)
+    (samePartition : types X ρ = orbits X) (finiteOrbits : Finite (Quotient (orbits X)))
+    (exactCount : Nat.card (Quotient (orbits X)) = number X ρ) (atMost : Nat.card (Quotient (orbits X)) ≤ m)
+    (determines : ∀ (Y : Set (E d)), Y.Nonempty → Occurs X Y ρ → ∃ g, ⇑g '' X = Y) : Conclusion X ρ m
+def Delone.Cap.{u_3} : {G : Type u_3} → [inst : Group G] → Subgroup G → ℕ → Prop :=
+fun {G} [Group G] U b => ∀ (f : ℕ → Subgroup G), Antitone f → f 0 ≤ U → ∀ (n : ℕ), cost f n ≤ b
+def Delone.LinearBound : ℕ → Prop :=
+fun B => ∀ (d : ℕ), 1 ≤ d → ∀ (U : Subgroup (Orth d)), Finite ↥U → Separated U → Cap U (B * d)
+Delone.match_iff {d : ℕ} {X Y : Set (E d)} {x y : E d} {t : ℝ} {g : Motion d} :
+  Match X Y t x y g ↔ g x = y ∧ ⇑g '' patch X t x = patch Y t y
+Delone.Data.faithful {d : ℕ} {X : Set (E d)} {R : ℝ} (a : Data X R) (x : ↑X) (g : Motion d)
+  (fix : ∀ (z : ↑X), dist ↑z ↑x ≤ 2 * R → g ↑z = ↑z) : g = 1
+Delone.Data.local_commute {d J : ℕ} {g h : Motion d} {X : Set (E d)} {R : ℝ} (a : Data X R) (x y : ↑X)
+  (distxy : dist ↑x ↑y ≤ 4 * ↑J * R) (ag : g ∈ stab X (L J R) ↑x) (bg : Delone.Small g) (ah : h ∈ stab X (L J R) ↑y)
+  (bh : Delone.Small h) : Commute g h
+Delone.separation {d p J : ℕ} {X : Set (E d)} {R U : ℝ} (a : Data X R) (r : Reps X U p) (size : p * d ≤ J)
+  (room : reach J R + L J R ≤ U) : FreeAt X (L J R)
+Delone.stabilize {d m B : ℕ} {X : Set (E d)} {R : ℝ} (a : Data X R) (f : Few X (H m B d R) m)
+  (c : ∀ (x : ↑X), Cap (stab X (L (m * d) R) ↑x) (B * d)) : ∃ t, R ≤ t ∧ t + 2 * R ≤ H m B d R ∧ Plateau X R t
+Delone.Plateau.propagate {d : ℕ} {X Y : Set (E d)} {R t ρ : ℝ} (a : Plateau X R t) (hX : Data X R)
+  (join : Delone.Joined X R) (ht : R ≤ t) (le : t + 2 * R ≤ ρ) (occ : Occurs X Y ρ) {x : ↑X} {y : ↑Y} {g : Motion d}
+  (hg : Match X Y t (↑x) (↑y) g) : (∀ (z : ↑X), Match X Y t (↑z) (g ↑z) g) ∧ ⇑g '' X = Y
+Delone.radius {B d m : ℕ} {X : Set (E d)} {R ρ : ℝ} (b : LinearBound B) (hb : 1 ≤ B) (hd : 1 ≤ d) (hm : 1 ≤ m)
+  (a : Data X R) (big : K B * ↑m * ↑d * R ≤ ρ) (f : Few X ρ m) : Conclusion X ρ m
+Delone.uniform_radius (h : ∃ B, 1 ≤ B ∧ LinearBound B) :
+  ∃ C,
+    0 < C ∧
+      ∀ (d m : ℕ),
+        1 ≤ d → 1 ≤ m → ∀ (X : Set (E d)) (R ρ : ℝ), Data X R → C * ↑m * ↑d * R ≤ ρ → Few X ρ m → Conclusion X ρ m
+Delone.transitivity {B d : ℕ} {X : Set (E d)} {R ρ : ℝ} (b : LinearBound B) (hb : 1 ≤ B) (hd : 1 ≤ d) (a : Data X R)
+  (big : K B * ↑d * R ≤ ρ) (f : ∀ (x y : ↑X), Delone.Rel X ρ ↑x ↑y) : Regular X
+Delone.regular_drops {B d : ℕ} {X : Set (E d)} {R : ℝ} (b : LinearBound B) (hd : 1 ≤ d) (a : Data X R) (h : Regular X)
+  (x : ↑X) : (drops (tower X R ↑x)).Finite ∧ (drops (tower X R ↑x)).ncard ≤ 8 * (d + 1) - 1 + B * d
+def Delone.PermutationBound : Prop :=
+∀ (n : ℕ), 0 < n → Short (Equiv.Perm (Fin n)) (2 * n)
+def Delone.Spectrum : {d : ℕ} → {G : Type} → [inst : Group G] → (G →* Orth d) → ℕ → Prop :=
+fun {d} {G} [Group G] A h =>
+  ∃ θ,
+    ∀ (a b : G) (v : E d),
+      ∃ w,
+        (∀ (i : Fin h), 0 ≤ w i) ∧
+          ∑ i, w i = ‖v‖ ^ 2 ∧ ‖(A (a⁻¹ * b)) v - v‖ ^ 2 = ∑ i, 2 * (1 - Real.cos (↑(θ a i) - ↑(θ b i))) * w i
+def Delone.AlternatingCase : {P Q : Type} → [inst : Group P] → [inst_1 : Group Q] → (P →* Q) → ℕ → ℕ → (ℕ → ℕ) → Prop :=
+fun {P Q} [Group P] [Group Q] q b c j =>
+  ∃ n a r,
+    15 < n ∧
+      a * r = b ∧
+        Nonempty ((Fin (n / 3) → Fin 3) ↪ Fin a → Fin 3) ∧
+          ↑b ≤ ↑c * ↑n * Real.log ↑b ^ 4 ∧
+            ∃ N D φ,
+              D.Normal ∧
+                (∀ u ∈ N, ∀ x ∈ D, Commute u x) ∧
+                  (N ⊔ D).index ≤ 2 ∧ φ.ker ≤ (q.domRestrict D).range ∧ HasJordan (↥D) (j r)
+def Delone.PrimitiveData : (ℕ → ℕ) → ℕ → ℕ → ℕ → (Q : Type) → [Group Q] → Prop :=
+fun j c T b Q [Group Q] =>
+  ∃ P x,
+    ∃ (_ : Finite P),
+      ∃ q,
+        Function.Surjective ⇑q ∧
+          Scalars q ∧
+            (b ≤ T ∧ HasJordan P (j b) ∨ 2 ≤ b ∧ ↑(Nat.card Q) ≤ Real.exp (↑b / Real.log ↑b) ∨ AlternatingCase q b c j)
+def Delone.Blocks : {d : ℕ} → Subgroup (Orth d) → (ℕ → ℕ) → ℕ → ℕ → Prop :=
+fun {d} U j c T =>
+  ∃ h b,
+    (∀ (i : Fin h), 1 ≤ b i) ∧
+      ∑ i, b i = d ∧
+        ∃ σ Q x φ,
+          (∀ (i : Fin h), PrimitiveData j c T (b i) (Q i)) ∧
+            Spectrum (U.subtype.comp (σ.ker.subtype.comp (joint φ Finset.univ).subtype)) h
+def Delone.RepresentationInput : Prop :=
+∃ j, JordanSize j ∧ ∃ c T, ∀ (d : ℕ), 1 ≤ d → ∀ (U : Subgroup (Orth d)), Finite ↥U → Blocks U j c T
+Delone.criterion (perm : PermutationBound) (rep : RepresentationInput) :
+  ∃ B,
+    1 ≤ B ∧
+      (∀ (d m : ℕ),
+          1 ≤ d →
+            1 ≤ m → ∀ (X : Set (E d)) (R ρ : ℝ), Data X R → K B * ↑m * ↑d * R ≤ ρ → Few X ρ m → Conclusion X ρ m) ∧
+        (∀ (d : ℕ),
+            1 ≤ d →
+              ∀ (X : Set (E d)) (R ρ : ℝ),
+                Data X R → K B * ↑d * R ≤ ρ → (∀ (x y : ↑X), Delone.Rel X ρ ↑x ↑y) → Regular X) ∧
+          ∀ (d : ℕ),
+            1 ≤ d →
+              ∀ (X : Set (E d)) (R : ℝ),
+                Data X R →
+                  Regular X →
+                    ∀ (x : ↑X), (drops (tower X R ↑x)).Finite ∧ (drops (tower X R ↑x)).ncard ≤ 8 * (d + 1) - 1 + B * d
+def Delone.OrbitLimit : {d : ℕ} → Set (E d) → ℕ → Prop :=
+fun {d} X m => Finite (Quotient (orbits X)) ∧ Nat.card (Quotient (orbits X)) ≤ m
+def Delone.localTest : {d : ℕ} → Set (E d) → E d → ℕ → ℝ → ℝ → Prop :=
+fun {d} W o m U t =>
+  (∀ x ∈ patch W (reach (m - 1) U) o,
+      ∀ y ∈ patch W (reach (m - 1) U) o, Delone.Rel W t x y → Delone.Rel W (t + 2 * U) x y) ∧
+    ∀ x ∈ patch W (reach (m - 1) U) o, stab W (t + 2 * U) x = stab W t x
+def Delone.Output : {d : ℕ} → Set (E d) → E d → ℕ → ℝ → ℝ → Set (E d) → (E d → E d → Motion d) → Prop :=
+fun {d} W o m U t S f => Selection W o m U t S ∧ links W S U t f
+def Delone.Recovers : {d : ℕ} → Set (E d) → Set (E d) → E d → ℕ → ℝ → ℝ → Prop :=
+fun {d} X W o m U t =>
+  W.Finite ∧
+    (∃ S f, Output W o m U t S f) ∧
+      ∀ (S : Set (E d)) (f : E d → E d → Motion d),
+        Output W o m U t S f →
+          S.Finite ∧ Complete X S ∧ (listed W S U t f).Finite ∧ Subgroup.closure (listed W S U t f) = globalGroup X
+Delone.window {d m : ℕ} {X : Set (E d)} {R U : ℝ} {B : ℕ} (b : LinearBound B) (hb : 1 ≤ B) (hd : 1 ≤ d) (hm : 1 ≤ m)
+  (a : Data X R) (up : R ≤ U) (h : OrbitLimit X m) (o : ↑X) :
+  ∃ n,
+    passes X (↑o) m U n ∧
+      (∀ i < n, ¬passes X (↑o) m U i) ∧
+        query m U (grid U n) ≤ reach m U + H m B d U ∧
+          reach m U + H m B d U ≤ (36 + 2 * ↑B) * ↑m * ↑d * U ∧
+            Recovers X (patch X (query m U (grid U n)) ↑o) (↑o) m U (grid U n)
+def Delone.accepted : {d : ℕ} → Set (E d) → ℝ → E d → E d → Module.Basis (Fin d) ℝ (E d) → Set (E d → E d) :=
+fun {d} W t x y b =>
+  {f |
+    ∃ v,
+      have u := fun i => ↑(v i);
+      gram b (fit b y u) ∧ trial b x y u '' patch W t x = patch W t y ∧ f = trial b x y u}
+def Delone.prescribed : ℕ → ℕ → ℝ → ℝ :=
+fun d m U => 2 * ↑m * U + 16 * (↑m * ↑d + 1) * U + 2 * ↑(5 * m * d ^ 2 + m) * U
+Delone.finite_search {d : ℕ} {x : E d} {t : ℝ} {X : Set (E d)} {m : ℕ} {U s : ℝ} {o p : E d} (a : Data X U) (hm : 1 ≤ m)
+  (ht : 2 * U ≤ t) (hs : t ≤ s) (le : s ≤ t + 2 * U) (hp : dist p o ≤ reach (m - 1) U) (hx : dist x p ≤ 2 * U)
+  (y : E d) :
+  have V := patch X (query m U t) o;
+  patch V s x = patch X s x ∧
+    ∃ b, Frames V s x b ∧ (accepted V s x y b).Finite ∧ accepted V s x y b = {f | ∃ g, Match V V s x y g ∧ f = ⇑g}
+Delone.prescribed_window {d m : ℕ} {X : Set (E d)} {R U : ℝ} (hd : 1 ≤ d) (hm : 1 ≤ m) (a : Data X R) (up : R ≤ U)
+  (h : OrbitLimit X m) (o : ↑X) :
+  have W := patch X (prescribed d m U) ↑o;
+  W.Finite ∧
+    ∃ n,
+      query m U (grid U n) ≤ prescribed d m U ∧
+        passes W (↑o) m U n ∧
+          (∀ i < n, ¬passes W (↑o) m U i) ∧ Recovers X (patch W (query m U (grid U n)) ↑o) (↑o) m U (grid U n)
+def Delone.K : ℕ → ℝ :=
+fun B => 34 + 2 * ↑B
+def Delone.H : ℕ → ℕ → ℕ → ℝ → ℝ :=
+fun m B d R => step (L (m * d) R) R (q m B d)
+def Delone.L : ℕ → ℝ → ℝ :=
+fun J R => 16 * (↑J + 1) * R
+def Delone.q : ℕ → ℕ → ℕ → ℕ :=
+fun m B d => m * B * d + m
+def Delone.orbits : {d : ℕ} → (X : Set (E d)) → Setoid ↑X :=
+fun {d} X => { r := fun a b => ∃ g, g ↑a = ↑b ∧ Symmetry X g, iseqv := ⋯ }
+def Delone.types : {d : ℕ} → (X : Set (E d)) → ℝ → Setoid ↑X :=
+fun {d} X t => { r := fun a b => Delone.Rel X t ↑a ↑b, iseqv := ⋯ }
+def Delone.Symmetry : {d : ℕ} → Set (E d) → Motion d → Prop :=
+fun {d} X g => ⇑g '' X = X
+def Delone.Rel : {d : ℕ} → Set (E d) → ℝ → E d → E d → Prop :=
+fun {d} X t x y => ∃ g, Match X X t x y g
+@[reducible] def Rel.{u_6, u_7} : Type u_6 → Type u_7 → Type (max u_6 u_7) :=
+fun α β => α → β → Prop
+def Delone.Dev : {d : ℕ} → Orth d → ℝ → Prop :=
+fun {d} A v => ∀ (w : E d), ‖A w - w‖ ≤ v * ‖w‖
+def Delone.Separated : {d : ℕ} → Subgroup (Orth d) → Prop :=
+fun {d} U => ∀ A ∈ U, Dev A (1 / 8) → A = 1
+def Delone.drops.{u_1} : {α : Type u_1} → (ℕ → α) → Set ℕ :=
+fun {α} f => {i | f i ≠ f (i + 1)}
+def Delone.tower : {d : ℕ} → Set (E d) → ℝ → E d → ℕ → Subgroup (Motion d) :=
+fun {d} X R x i => stab X (grid R i) x
+def Delone.grid : ℝ → ℕ → ℝ :=
+fun R i => 2 * (↑i + 1) * R
+structure Delone.Plateau {d : ℕ} (X : Set (E d)) (R t : ℝ) : Prop
+number of parameters: 4
+fields:
+  Delone.Plateau.liftType : ∀ (x y : ↑X), Delone.Rel X t ↑x ↑y → Delone.Rel X (t + 2 * R) ↑x ↑y
+  Delone.Plateau.flat : ∀ (x : ↑X), stab X (t + 2 * R) ↑x = stab X t ↑x
+constructor:
+  Delone.Plateau.mk {d : ℕ} {X : Set (E d)} {R t : ℝ}
+    (liftType : ∀ (x y : ↑X), Delone.Rel X t ↑x ↑y → Delone.Rel X (t + 2 * R) ↑x ↑y)
+    (flat : ∀ (x : ↑X), stab X (t + 2 * R) ↑x = stab X t ↑x) : Plateau X R t
+def Delone.query : ℕ → ℝ → ℝ → ℝ :=
+fun m U t => reach m U + t + 2 * U
+structure Delone.Selection {d : ℕ} (W : Set (E d)) (o : E d) (m : ℕ) (U t : ℝ) (S : Set (E d)) : Prop
+number of parameters: 7
+fields:
+  Delone.Selection.inside : S ⊆ patch W (reach (m - 1) U) o
+  Delone.Selection.root : o ∈ S
+  Delone.Selection.hit : ∀ x ∈ patch W (reach (m - 1) U) o, ∃ y ∈ S, Delone.Rel W t y x
+  Delone.Selection.unique : ∀ x ∈ S, ∀ y ∈ S, Delone.Rel W t x y → x = y
+constructor:
+  Delone.Selection.mk {d : ℕ} {W : Set (E d)} {o : E d} {m : ℕ} {U t : ℝ} {S : Set (E d)}
+    (inside : S ⊆ patch W (reach (m - 1) U) o) (root : o ∈ S)
+    (hit : ∀ x ∈ patch W (reach (m - 1) U) o, ∃ y ∈ S, Delone.Rel W t y x)
+    (unique : ∀ x ∈ S, ∀ y ∈ S, Delone.Rel W t x y → x = y) : Selection W o m U t S
+def Delone.links : {d : ℕ} → Set (E d) → Set (E d) → ℝ → ℝ → (E d → E d → Motion d) → Prop :=
+fun {d} W S U t f => ∀ p ∈ S, ∀ z ∈ edges W U p, ∃ r ∈ S, Match W W t r z (f p z)
+def Delone.listed : {d : ℕ} → Set (E d) → Set (E d) → ℝ → ℝ → (E d → E d → Motion d) → Set (Motion d) :=
+fun {d} W S U t f => ⋃ p ∈ S, ↑(stab W t p) ∪ f p '' edges W U p
+structure Delone.Complete {d : ℕ} (X S : Set (E d)) : Prop
+number of parameters: 3
+fields:
+  Delone.Complete.inside : S ⊆ X
+  Delone.Complete.hit : ∀ x ∈ X, ∃ y ∈ S, ∃ g, g y = x ∧ Symmetry X g
+  Delone.Complete.unique : ∀ x ∈ S, ∀ y ∈ S, ∀ (g : Motion d), g x = y → Symmetry X g → x = y
+constructor:
+  Delone.Complete.mk {d : ℕ} {X S : Set (E d)} (inside : S ⊆ X) (hit : ∀ x ∈ X, ∃ y ∈ S, ∃ g, g y = x ∧ Symmetry X g)
+    (unique : ∀ x ∈ S, ∀ y ∈ S, ∀ (g : Motion d), g x = y → Symmetry X g → x = y) : Complete X S
+Delone.Controls.lattice_window :
+  have W := patch Controls.integers 23 ↑Controls.origin;
+  ∃ n,
+    passes W (↑Controls.origin) 1 (1 / 2) n ∧
+      Recovers Controls.integers (patch W (query 1 (1 / 2) (grid (1 / 2) n)) ↑Controls.origin) (↑Controls.origin) 1
+        (1 / 2) (grid (1 / 2) n)
+Delone.Controls.missed_last :
+  (∀ i < q 2 1 1 - 1, Controls.pair i ≠ Controls.pair (i + 1)) ∧ Controls.pair 3 = Controls.pair 4
+Delone.Controls.unrelated : ∃ A B, Nat.card ↥A = Nat.card ↥B ∧ ¬A ≤ B ∧ ¬B ≤ A
+Delone.Controls.joint_only :
+  Function.Injective Controls.labels ∧
+    ¬Function.Injective (Prod.fst ∘ Controls.labels) ∧ ¬Function.Injective (Prod.snd ∘ Controls.labels)
+Delone.Controls.forward_fails :
+  have X := {0};
+  have Y := {0, Controls.point 1};
+  patch X 1 0 ⊆ patch Y 1 0 ∧ ¬Match X Y 1 0 0 1
+Delone.cap_finite.{u_1} {G : Type u_1} [Group G] {U : Subgroup G} {b : ℕ} :
+  Cap U b ↔ ∀ (n : ℕ) (s : Fin (n + 1) → Subgroup G), Antitone s → s 0 ≤ U → changes s ≤ b
+def Delone.Exact : {d : ℕ} → Set (E d) → ℝ → Prop :=
+fun {d} X R => Data X R ∧ ∀ (t : ℝ), (∀ (z : E d), ∃ x, dist z ↑x ≤ t) → R ≤ t
+def Delone.LowerExamples : ℕ → Prop :=
+fun d =>
+  ∀ (ε : ℝ), 0 < ε → ε < 2 * ↑d → ∃ X R, Exact X R ∧ (∀ (x y : ↑X), Delone.Rel X ((2 * ↑d - ε) * R) ↑x ↑y) ∧ ¬Regular X
+def Delone.scales : ℕ → Set ℝ :=
+fun d => {s | 0 < s ∧ ∀ (X : Set (E d)) (R : ℝ), Exact X R → (∀ (x y : ↑X), Delone.Rel X (s * R) ↑x ↑y) → Regular X}
+Delone.order (perm : PermutationBound) (rep : RepresentationInput) :
+  ∃ C, 0 < C ∧ ∀ (d : ℕ), 1 ≤ d → LowerExamples d → 2 * ↑d ≤ regularityRadius d ∧ regularityRadius d ≤ C * ↑d
