@@ -12,6 +12,8 @@ checked 3 project constants for Delone.Controls.decreasing, axioms [propext, Cla
 checked 1 project constants for Delone.Controls.unrelated, axioms [propext, Classical.choice, Quot.sound]
 checked 6 project constants for Delone.Controls.joint_only, axioms [propext, Quot.sound]
 checked 12 project constants for Delone.Controls.forward_fails, axioms [propext, Classical.choice, Quot.sound]
+checked 367 project constants for Delone.Exec.reconstruct_correct, axioms [propext, Classical.choice, Quot.sound]
+checked 15 project constants for Delone.Exec.observable, axioms [propext, Classical.choice, Quot.sound]
 checked 45 project constants for Delone.finite_search, axioms [propext, Classical.choice, Quot.sound]
 checked 251 project constants for Delone.prescribed_window, axioms [propext, Classical.choice, Quot.sound]
 checked 235 project constants for Delone.window, axioms [propext, Classical.choice, Quot.sound]

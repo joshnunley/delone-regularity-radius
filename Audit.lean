@@ -23,6 +23,9 @@ run_cmd do
     (``Delone.Controls.unrelated, []),
     (``Delone.Controls.joint_only, [``Controls.labels]),
     (``Delone.Controls.forward_fails, [``Delone.Match]),
+    (``Delone.Exec.reconstruct_correct, [``Exec.reconstruct, ``Exec.search_spec, ``Exec.stable_iff,
+      ``Exec.sites_spec, ``Exec.moves_spec, ``Delone.stop, ``Delone.recover, ``Delone.generate, ``packed_degree]),
+    (``Delone.Exec.observable, [``Data.patch_finite]),
     (``Delone.finite_search, [``Delone.Data.span,``Delone.Data.frame, ``Delone.accepted_finite,
       ``Delone.gram_all,``Delone.enumerate_matches,``Delone.safe_radius]),
     (``Delone.prescribed_window, [``Delone.packed_cap, ``Delone.packing, ``Delone.matrix_dimension,
@@ -80,7 +83,7 @@ run_cmd do
     unless [``Delone.main_results, ``Delone.order, ``Delone.criterion, ``Delone.linear_bound,
         ``Delone.primitive_linear].contains root do
       if seen.contains ``GreenAlternating then throwError "unexpected dependency on Green's theorem"
-    if [``Delone.prescribed_window, ``Delone.quadratic_radius, ``Delone.radius_lower,
+    if [``Delone.prescribed_window, ``Delone.Exec.reconstruct_correct, ``Delone.quadratic_radius, ``Delone.radius_lower,
         ``Delone.maxDrops_lower].contains root then
       if seen.contains ``LinearBound then throwError "unexpected dependency on the linear bound"
     logInfo m!"checked {count} project constants for {root}, axioms {axioms}"

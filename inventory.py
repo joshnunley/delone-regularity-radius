@@ -12,10 +12,11 @@ ROOTS = {
     "main_results", "order", "radius_lower", "maxDrops_lower", "quadratic_radius", "cap_finite",
     "Controls.lattice_window", "Controls.endpoints", "Controls.tangent", "Controls.missed_last",
     "Controls.decreasing", "Controls.unrelated", "Controls.joint_only", "Controls.forward_fails",
-    "finite_search", "prescribed_window", "window", "criterion", "linear_bound", "primitive_linear",
-    "perm_linear", "nearby_index", "natural_action", "central_index", "product_short", "cap_card",
-    "match_iff", "Data.local_commute", "separation", "stabilize", "radius", "uniform_radius",
-    "transitivity", "regular_drops"
+    "Exec.reconstruct_correct", "Exec.observable", "finite_search", "prescribed_window", "window",
+    "criterion", "linear_bound", "primitive_linear", "perm_linear", "nearby_index",
+    "natural_action", "central_index", "product_short", "cap_card", "match_iff",
+    "Data.local_commute", "separation", "stabilize", "radius", "uniform_radius", "transitivity",
+    "regular_drops"
 }
 AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 

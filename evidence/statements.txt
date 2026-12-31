@@ -173,6 +173,119 @@ Delone.prescribed_window {d m : ℕ} {X : Set (E d)} {R U : ℝ} (hd : 1 ≤ d) 
       query m U (grid U n) ≤ prescribed d m U ∧
         passes W (↑o) m U n ∧
           (∀ i < n, ¬passes W (↑o) m U i) ∧ Recovers X (patch W (query m U (grid U n)) ↑o) (↑o) m U (grid U n)
+@[reducible] def Delone.Exec.Site.{u_2} : Type u_2 → ℕ → Type u_2 :=
+fun K d => Fin d → K
+def Delone.Exec.ball.{u_1} : {K : Type u_1} →
+  [Field K] → [LinearOrder K] → {d : ℕ} → List (Exec.Site K d) → K → Exec.Site K d → List (Exec.Site K d) :=
+fun {K} [Field K] [LinearOrder K] {d} W r x => List.filter (fun z => decide (∑ i, (z i - x i) ^ 2 ≤ r ^ 2)) W
+def Delone.Exec.tuples.{u_2} : {α : Type u_2} → List α → (n : ℕ) → List (Fin n → α) :=
+fun {α} L x => Nat.brecOn x (Exec.tuples._f L)
+def Delone.Exec.recip.{u_1} : {K : Type u_1} →
+  [Field K] → {d : ℕ} → Matrix (Fin d) (Fin d) K → Matrix (Fin d) (Fin d) K :=
+fun {K} [Field K] {d} M => M.det⁻¹ • M.adjugate
+def Delone.Exec.frame.{u_1} : {K : Type u_1} →
+  [Field K] → [LinearOrder K] → {d : ℕ} → List (Exec.Site K d) → Exec.Site K d → Option (Matrix (Fin d) (Fin d) K) :=
+fun {K} [Field K] [LinearOrder K] {d} P x =>
+  List.find? (fun M => decide (M.det ≠ 0)) (List.map (Exec.columns x) (Exec.tuples P d))
+def Delone.Exec.act.{u_1} : {K : Type u_1} →
+  [Field K] → {d : ℕ} → Matrix (Fin d) (Fin d) K → Exec.Site K d → Exec.Site K d → Exec.Site K d → Exec.Site K d :=
+fun {K} [Field K] {d} A x y z i => y i + ∑ j, A i j * (z j - x j)
+def Delone.Exec.Fits.{u_1} : {K : Type u_1} →
+  [Field K] →
+    {d : ℕ} →
+      List (Exec.Site K d) → List (Exec.Site K d) → Exec.Site K d → Exec.Site K d → Matrix (Fin d) (Fin d) K → Prop :=
+fun {K} [Field K] {d} P Q x y A =>
+  A.transpose * A = 1 ∧ (∀ z ∈ P, Exec.act A x y z ∈ Q) ∧ ∀ w ∈ Q, ∃ z ∈ P, Exec.act A x y z = w
+def Delone.Exec.search.{u_1} : {K : Type u_1} →
+  [Field K] →
+    [LinearOrder K] →
+      {d : ℕ} →
+        List (Exec.Site K d) → List (Exec.Site K d) → Exec.Site K d → Exec.Site K d → List (Matrix (Fin d) (Fin d) K) :=
+fun {K} [Field K] [LinearOrder K] {d} P Q x y =>
+  match Exec.frame P x with
+  | none => []
+  | some M =>
+    have N := Exec.table (Exec.recip M);
+    List.filterMap
+      (fun v =>
+        have A := Exec.table (Exec.columns y v * N.get);
+        if Exec.Fits P Q x y A.get then some A.get else none)
+      (Exec.tuples Q d)
+def Delone.Exec.maps.{u_1} : {K : Type u_1} →
+  [Field K] →
+    [LinearOrder K] →
+      {d : ℕ} → List (Exec.Site K d) → K → Exec.Site K d → Exec.Site K d → List (Matrix (Fin d) (Fin d) K) :=
+fun {K} [Field K] [LinearOrder K] {d} W r x y => Exec.search (Exec.ball W r x) (Exec.ball W r y) x y
+def Delone.Exec.Stable.{u_1} : {K : Type u_1} →
+  [Field K] → [LinearOrder K] → {d : ℕ} → List (Exec.Site K d) → Exec.Site K d → ℕ → K → K → Prop :=
+fun {K} [Field K] [LinearOrder K] {d} W o m U t =>
+  (∀ x ∈ Exec.ball W (Exec.start m U) o,
+      ∀ y ∈ Exec.ball W (Exec.start m U) o, Exec.maps W t x y ≠ [] → Exec.maps W (t + 2 * U) x y ≠ []) ∧
+    ∀ x ∈ Exec.ball W (Exec.start m U) o, ∀ A ∈ Exec.maps W t x x, A ∈ Exec.maps W (t + 2 * U) x x
+def Delone.Exec.sites.{u_1} : {K : Type u_1} →
+  [Field K] → [LinearOrder K] → {d : ℕ} → List (Exec.Site K d) → Exec.Site K d → ℕ → K → K → List (Exec.Site K d) :=
+fun {K} [Field K] [LinearOrder K] {d} W o m U t =>
+  Exec.greedy (fun r x => Exec.maps W t r x ≠ []) [o] (Exec.ball W (Exec.start m U) o)
+def Delone.Exec.link.{u_1} : {K : Type u_1} →
+  [Field K] →
+    [LinearOrder K] →
+      {d : ℕ} → List (Exec.Site K d) → K → List (Exec.Site K d) → Exec.Site K d → Option (Exec.Move K d) :=
+fun {K} [Field K] [LinearOrder K] {d} W t S z =>
+  List.findSome? (fun r => Option.map (fun A => { linear := A, source := r, target := z }) (Exec.maps W t r z).head?) S
+def Delone.Exec.moves.{u_1} : {K : Type u_1} →
+  [Field K] → [LinearOrder K] → {d : ℕ} → List (Exec.Site K d) → K → K → List (Exec.Site K d) → List (Exec.Move K d) :=
+fun {K} [Field K] [LinearOrder K] {d} W U t S =>
+  List.flatMap
+    (fun p =>
+      List.map (fun A => { linear := A, source := p, target := p }) (Exec.maps W t p p) ++
+        List.filterMap (Exec.link W t S) (List.filter (fun z => decide (z ≠ p)) (Exec.ball W (2 * U) p)))
+    S
+def Delone.Exec.attempt.{u_1} : {K : Type u_1} →
+  [Field K] →
+    [LinearOrder K] → {d : ℕ} → (K → List (Exec.Site K d)) → Exec.Site K d → ℕ → K → ℕ → Option (Exec.Result K d) :=
+fun {K} [Field K] [LinearOrder K] {d} Q o m U n =>
+  have W := Q (Exec.window m U n);
+  have t := Exec.radius U n;
+  if Exec.Stable W o m U t then
+    have S := Exec.sites W o m U t;
+    some { step := n, sites := S, moves := Exec.moves W U t S }
+  else none
+def Delone.Exec.limit : ℕ → ℕ → ℕ :=
+fun d m => 8 * (m * d + 1) + (5 * m * d ^ 2 + m)
+def Delone.Exec.reconstruct.{u_1} : {K : Type u_1} →
+  [Field K] →
+    [LinearOrder K] → {d : ℕ} → (K → List (Exec.Site K d)) → Exec.Site K d → ℕ → K → Option (Exec.Result K d) :=
+fun {K} [Field K] [LinearOrder K] {d} Q o m U => List.findSome? (Exec.attempt Q o m U) (List.range (Exec.limit d m))
+def Delone.Exec.emb.{u_1} : {K : Type u_1} → [inst : Field K] → {d : ℕ} → (K →+* ℝ) → Exec.Site K d → E d :=
+fun {K} [Field K] {d} φ p => WithLp.toLp 2 fun i => φ (p i)
+def Delone.Exec.Names.{u_1} : {K : Type u_1} →
+  [inst : Field K] → {d : ℕ} → (K →+* ℝ) → List (Exec.Site K d) → Set (E d) → Prop :=
+fun {K} [Field K] {d} φ W V => ∀ (z : E d), z ∈ V ↔ ∃ p ∈ W, Exec.emb φ p = z
+def Delone.Exec.Observes.{u_1} : {K : Type u_1} →
+  [inst : Field K] →
+    [LinearOrder K] → {d : ℕ} → (K →+* ℝ) → (K → List (Exec.Site K d)) → Set (E d) → Exec.Site K d → Prop :=
+fun {K} [Field K] [LinearOrder K] {d} φ Q X o => ∀ (w : K), 0 ≤ w → Exec.Names φ (Q w) (patch X (φ w) (Exec.emb φ o))
+def Delone.Exec.Realizes.{u_1} : {K : Type u_1} →
+  [inst : Field K] → {d : ℕ} → (K →+* ℝ) → Matrix (Fin d) (Fin d) K → Exec.Site K d → Exec.Site K d → Motion d → Prop :=
+fun {K} [Field K] {d} φ A x y g =>
+  ∀ (z : E d), g z = Exec.emb φ y + (Matrix.toEuclideanLin (A.map ⇑φ)) (z - Exec.emb φ x)
+def Delone.Exec.Move.Is.{u_1} : {K : Type u_1} →
+  [inst : Field K] → {d : ℕ} → (K →+* ℝ) → Exec.Move K d → Motion d → Prop :=
+fun {K} [Field K] {d} φ v g => Exec.Realizes φ v.linear v.source v.target g
+Delone.Exec.observable.{u_1} {K : Type u_1} [Field K] [LinearOrder K] {d : ℕ} {φ : K →+* ℝ} {X : Set (E d)} {R : ℝ}
+  {o : Exec.Site K d} (a : Data X R) (coords : ∀ x ∈ X, ∃ p, Exec.emb φ p = x) : ∃ Q, Exec.Observes φ Q X o
+Delone.Exec.reconstruct_correct.{u_1} {K : Type u_1} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {d : ℕ}
+  {φ : K →+* ℝ} {X : Set (E d)} {R : ℝ} {m : ℕ} {U : K} {o : Exec.Site K d} {Q : K → List (Exec.Site K d)}
+  (mono : StrictMono ⇑φ) (hd : 1 ≤ d) (hm : 1 ≤ m) (a : Data X R) (up : R ≤ φ U) (h : OrbitLimit X m)
+  (ho : Exec.emb φ o ∈ X) (obs : Exec.Observes φ Q X o) :
+  ∃ r,
+    Exec.reconstruct Q o m U = some r ∧
+      Complete X (Exec.emb φ '' {p | p ∈ r.sites}) ∧
+        (∀ v ∈ r.moves, ∃ g, Exec.Move.Is φ v g) ∧
+          Subgroup.closure {g | ∃ v ∈ r.moves, Exec.Move.Is φ v g} = globalGroup X ∧
+            (∀ i < r.step, ¬passes X (Exec.emb φ o) m (φ U) i) ∧
+              φ (Exec.window m U r.step) ≤ prescribed d m (φ U) ∧
+                ∀ (B : ℕ), 1 ≤ B → DegreeBound d B → φ (Exec.window m U r.step) ≤ (36 + 2 * ↑B) * ↑m * ↑d * φ U
 def Delone.K : ℕ → ℝ :=
 fun B => 34 + 2 * ↑B
 def Delone.H : ℕ → ℕ → ℕ → ℝ → ℝ :=
