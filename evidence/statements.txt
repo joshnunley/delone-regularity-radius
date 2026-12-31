@@ -63,45 +63,52 @@ Delone.transitivity {B d : ℕ} {X : Set (E d)} {R ρ : ℝ} (b : LinearBound B)
   (big : K B * ↑d * R ≤ ρ) (f : ∀ (x y : ↑X), Delone.Rel X ρ ↑x ↑y) : Regular X
 Delone.regular_drops {B d : ℕ} {X : Set (E d)} {R : ℝ} (b : LinearBound B) (hd : 1 ≤ d) (a : Data X R) (h : Regular X)
   (x : ↑X) : (drops (tower X R ↑x)).Finite ∧ (drops (tower X R ↑x)).ncard ≤ 8 * (d + 1) - 1 + B * d
-def Delone.PermutationBound : Prop :=
-∀ (n : ℕ), 0 < n → Short (Equiv.Perm (Fin n)) (2 * n)
-def Delone.Spectrum : {d : ℕ} → {G : Type} → [inst : Group G] → (G →* Orth d) → ℕ → Prop :=
-fun {d} {G} [Group G] A h =>
-  ∃ θ,
-    ∀ (a b : G) (v : E d),
-      ∃ w,
-        (∀ (i : Fin h), 0 ≤ w i) ∧
-          ∑ i, w i = ‖v‖ ^ 2 ∧ ‖(A (a⁻¹ * b)) v - v‖ ^ 2 = ∑ i, 2 * (1 - Real.cos (↑(θ a i) - ↑(θ b i))) * w i
-def Delone.AlternatingCase : {P Q : Type} → [inst : Group P] → [inst_1 : Group Q] → (P →* Q) → ℕ → ℕ → (ℕ → ℕ) → Prop :=
-fun {P Q} [Group P] [Group Q] q b c j =>
-  ∃ n a r,
-    15 < n ∧
-      a * r = b ∧
-        Nonempty ((Fin (n / 3) → Fin 3) ↪ Fin a → Fin 3) ∧
-          ↑b ≤ ↑c * ↑n * Real.log ↑b ^ 4 ∧
-            ∃ N D φ,
-              D.Normal ∧
-                (∀ u ∈ N, ∀ x ∈ D, Commute u x) ∧
-                  (N ⊔ D).index ≤ 2 ∧ φ.ker ≤ (q.domRestrict D).range ∧ HasJordan (↥D) (j r)
-def Delone.PrimitiveData : (ℕ → ℕ) → ℕ → ℕ → ℕ → (Q : Type) → [Group Q] → Prop :=
-fun j c T b Q [Group Q] =>
-  ∃ P x,
-    ∃ (_ : Finite P),
-      ∃ q,
-        Function.Surjective ⇑q ∧
-          Scalars q ∧
-            (b ≤ T ∧ HasJordan P (j b) ∨ 2 ≤ b ∧ ↑(Nat.card Q) ≤ Real.exp (↑b / Real.log ↑b) ∨ AlternatingCase q b c j)
-def Delone.Blocks : {d : ℕ} → Subgroup (Orth d) → (ℕ → ℕ) → ℕ → ℕ → Prop :=
-fun {d} U j c T =>
-  ∃ h b,
-    (∀ (i : Fin h), 1 ≤ b i) ∧
-      ∑ i, b i = d ∧
-        ∃ σ Q x φ,
-          (∀ (i : Fin h), PrimitiveData j c T (b i) (Q i)) ∧
-            Spectrum (U.subtype.comp (σ.ker.subtype.comp (joint φ Finset.univ).subtype)) h
-def Delone.RepresentationInput : Prop :=
-∃ j, JordanSize j ∧ ∃ c T, ∀ (d : ℕ), 1 ≤ d → ∀ (U : Subgroup (Orth d)), Finite ↥U → Blocks U j c T
-Delone.criterion (perm : PermutationBound) (rep : RepresentationInput) :
+@[reducible] def Delone.Iso.{u_1} : (V : Type u_1) →
+  [inst : NormedAddCommGroup V] → [InnerProductSpace ℂ V] → Type u_1 :=
+fun V [NormedAddCommGroup V] [InnerProductSpace ℂ V] => V ≃ₗᵢ[ℂ] V
+def Delone.mv.{u_1} : {V : Type u_1} →
+  [inst : NormedAddCommGroup V] → [inst_1 : InnerProductSpace ℂ V] → Iso V → Submodule ℂ V → Submodule ℂ V :=
+fun {V} [NormedAddCommGroup V] [InnerProductSpace ℂ V] g W => Submodule.map (lm g) W
+def Delone.Splitting.{u_1} : {V : Type u_1} →
+  [inst : NormedAddCommGroup V] → [inst_1 : InnerProductSpace ℂ V] → Set (Submodule ℂ V) → Prop :=
+fun {V} [NormedAddCommGroup V] [InnerProductSpace ℂ V] S => sSupIndep S ∧ sSup S = ⊤ ∧ ⊥ ∉ S
+def Delone.Primitive.{u_1} : {V : Type u_1} →
+  [inst : NormedAddCommGroup V] → [inst_1 : InnerProductSpace ℂ V] → Subgroup (Iso V) → Prop :=
+fun {V} [NormedAddCommGroup V] [InnerProductSpace ℂ V] P =>
+  ∀ (S : Set (Submodule ℂ V)), Splitting S → (∀ g ∈ P, ∀ W ∈ S, mv g W ∈ S) → S.Subsingleton
+def Delone.scalars.{u_1} : (V : Type u_1) →
+  [inst : NormedAddCommGroup V] → [inst_1 : InnerProductSpace ℂ V] → Subgroup (Iso V) :=
+fun V [NormedAddCommGroup V] [InnerProductSpace ℂ V] =>
+  { carrier := {g | ∃ μ, ∀ (v : V), g v = μ • v}, mul_mem' := ⋯, one_mem' := ⋯, inv_mem' := ⋯ }
+def Delone.GreenAlternating : Prop :=
+∃ c b₀,
+  ∀ (b : ℕ),
+    b₀ ≤ b →
+      ∀ (P : Subgroup (Iso (EuclideanSpace ℂ (Fin b)))),
+        Finite ↥P →
+          Primitive P →
+            Real.exp (↑b / Real.log ↑b) ≤ ↑((scalars (EuclideanSpace ℂ (Fin b))).subgroupOf P).index →
+              ∃ n, ↑b ≤ ↑c * ↑n * Real.log ↑b ^ 4 ∧ ∃ N, N.Normal ∧ Nonempty (↥N ≃* ↥(alternatingGroup (Fin n)))
+Delone.perm_linear (n : ℕ) : Short (Equiv.Perm (Fin n)) (300 * n)
+def Delone.Near.{u_1} : {V : Type u_1} →
+  [inst : NormedAddCommGroup V] → [inst_1 : InnerProductSpace ℂ V] → Iso V → ℝ → Prop :=
+fun {V} [NormedAddCommGroup V] [InnerProductSpace ℂ V] A v => ∀ (w : V), ‖A w - w‖ ≤ v * ‖w‖
+def Delone.nearby.{u_1, u_2} : {V : Type u_1} →
+  [inst : NormedAddCommGroup V] →
+    [inst_1 : InnerProductSpace ℂ V] → {R : Type u_2} → [inst_2 : Group R] → (R →* Iso V) → Subgroup R :=
+fun {V} [NormedAddCommGroup V] [InnerProductSpace ℂ V] {R} [Group R] π => Subgroup.closure {g | Near (π g) (1 / 8)}
+Delone.nearby_index {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] {R : Type}
+  [Group R] [Finite R] (π : R →* Iso V) : (nearby π).index ≤ 17 ^ (2 * Module.finrank ℂ V ^ 2)
+Delone.natural_action.{u_1, u_2} {α : Type u_1} [DecidableEq α] [Fintype α] (h7 : 7 ≤ Fintype.card α) {P : Type u_2}
+  [Group P] (N : Subgroup P) [N.Normal] (e : ↥N ≃* ↥(alternatingGroup α)) :
+  ∃ φ, (∀ (x : ↥N), φ ↑x = ↑(e x)) ∧ ∀ (p : P), φ p = 1 ↔ ∀ x ∈ N, Commute p x
+Delone.primitive_linear (green : GreenAlternating) :
+  ∃ C,
+    ∀ (V : Type) [inst : NormedAddCommGroup V] [inst_1 : InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+      (P : Subgroup (Iso V)),
+      Finite ↥P → Primitive P → 1 ≤ Module.finrank ℂ V → Short (↥P ⧸ (scalars V).subgroupOf P) (C * Module.finrank ℂ V)
+Delone.linear_bound (green : GreenAlternating) : ∃ B, 1 ≤ B ∧ LinearBound B
+Delone.criterion (green : GreenAlternating) :
   ∃ B,
     1 ≤ B ∧
       (∀ (d m : ℕ),
@@ -117,6 +124,9 @@ Delone.criterion (perm : PermutationBound) (rep : RepresentationInput) :
                 Data X R →
                   Regular X →
                     ∀ (x : ↑X), (drops (tower X R ↑x)).Finite ∧ (drops (tower X R ↑x)).ncard ≤ 8 * (d + 1) - 1 + B * d
+Delone.packed_cap {d : ℕ} (U : Subgroup (Orth d)) [Finite ↥U] (s : Separated U) : Cap U (5 * d * d)
+Delone.quadratic_radius {d m : ℕ} {X : Set (E d)} {R ρ : ℝ} (hd : 1 ≤ d) (hm : 1 ≤ m) (a : Data X R)
+  (big : K (5 * d) * ↑m * ↑d * R ≤ ρ) (f : Few X ρ m) : Conclusion X ρ m
 def Delone.OrbitLimit : {d : ℕ} → Set (E d) → ℕ → Prop :=
 fun {d} X m => Finite (Quotient (orbits X)) ∧ Nat.card (Quotient (orbits X)) ≤ m
 def Delone.localTest : {d : ℕ} → Set (E d) → E d → ℕ → ℝ → ℝ → Prop :=
@@ -252,5 +262,42 @@ fun d =>
   ∀ (ε : ℝ), 0 < ε → ε < 2 * ↑d → ∃ X R, Exact X R ∧ (∀ (x y : ↑X), Delone.Rel X ((2 * ↑d - ε) * R) ↑x ↑y) ∧ ¬Regular X
 def Delone.scales : ℕ → Set ℝ :=
 fun d => {s | 0 < s ∧ ∀ (X : Set (E d)) (R : ℝ), Exact X R → (∀ (x y : ↑X), Delone.Rel X (s * R) ↑x ↑y) → Regular X}
-Delone.order (perm : PermutationBound) (rep : RepresentationInput) :
-  ∃ C, 0 < C ∧ ∀ (d : ℕ), 1 ≤ d → LowerExamples d → 2 * ↑d ≤ regularityRadius d ∧ regularityRadius d ≤ C * ↑d
+def Delone.regularityRadius : ℕ → ℝ :=
+fun d => sInf (scales d)
+def Delone.Regular : {d : ℕ} → Set (E d) → Prop :=
+fun {d} X => ∀ (x y : ↑X), (orbits X) x y
+Delone.lower_examples {d : ℕ} (hd : 1 ≤ d) : LowerExamples d
+Delone.radius_lower {d : ℕ} (hd : 1 ≤ d) : 2 * ↑d ≤ regularityRadius d
+Delone.order (green : GreenAlternating) :
+  ∃ C, 0 < C ∧ ∀ (d : ℕ), 1 ≤ d → 2 * ↑d ≤ regularityRadius d ∧ regularityRadius d ≤ C * ↑d
+Delone.lower_drops {d : ℕ} (hd : 2 ≤ d) :
+  ∃ X R, Exact X R ∧ Regular X ∧ ∀ (x : ↑X), (drops (tower X R ↑x)).Finite ∧ d - 2 ≤ (drops (tower X R ↑x)).ncard
+def Delone.dropCounts : ℕ → Set ℕ :=
+fun d => {k | ∃ X R x, Exact X R ∧ Regular X ∧ k = (drops (tower X R ↑x)).ncard}
+def Delone.maxDrops : ℕ → ℕ :=
+fun d => sSup (dropCounts d)
+Delone.maxDrops_lower {d : ℕ} (hd : 2 ≤ d) : d - 2 ≤ maxDrops d
+Delone.main_results (green : GreenAlternating) :
+  ∃ B,
+    1 ≤ B ∧
+      LinearBound B ∧
+        (∀ (d m : ℕ),
+            1 ≤ d →
+              1 ≤ m → ∀ (X : Set (E d)) (R ρ : ℝ), Data X R → K B * ↑m * ↑d * R ≤ ρ → Few X ρ m → Conclusion X ρ m) ∧
+          (∀ (d : ℕ), 1 ≤ d → 2 * ↑d ≤ regularityRadius d ∧ regularityRadius d ≤ K B * ↑d) ∧
+            (∀ (d : ℕ), 2 ≤ d → d - 2 ≤ maxDrops d) ∧
+              (∀ (d : ℕ), 1 ≤ d → maxDrops d ≤ 8 * (d + 1) - 1 + B * d) ∧
+                ∀ (d m : ℕ),
+                  1 ≤ d →
+                    1 ≤ m →
+                      ∀ (X : Set (E d)) (R U : ℝ),
+                        Data X R →
+                          R ≤ U →
+                            OrbitLimit X m →
+                              ∀ (o : ↑X),
+                                ∃ n,
+                                  passes X (↑o) m U n ∧
+                                    (∀ i < n, ¬passes X (↑o) m U i) ∧
+                                      query m U (grid U n) ≤ reach m U + H m B d U ∧
+                                        reach m U + H m B d U ≤ (36 + 2 * ↑B) * ↑m * ↑d * U ∧
+                                          Recovers X (patch X (query m U (grid U n)) ↑o) (↑o) m U (grid U n)

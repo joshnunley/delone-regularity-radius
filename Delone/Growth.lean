@@ -5,27 +5,6 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 noncomputable section
 namespace Delone
 
-def JordanSize (j : ℕ → ℕ) := ∀ r, 71 ≤ r → j r ≤ (r+1).factorial
-
-def factor (c : ℕ) := (6*c)^2 * (8:ℕ).factorial
-
-theorem jordan_cost {j : ℕ → ℕ} (h : JordanSize j) :
-    ∃ k : ℕ, ∀ r, 1 ≤ r → j r ≤ 2^(k*r^2) := by
-  obtain ⟨M,hM⟩ := ((Finset.range 71).finite_toSet.image j).bddAbove
-  refine ⟨max 4 M,fun r hr => ?_⟩
-  by_cases b : r < 71
-  · have le : j r ≤ M := hM ⟨r,Finset.mem_range.mpr b,rfl⟩
-    apply le.trans (le_trans Nat.lt_two_pow_self.le _)
-    exact Nat.pow_le_pow_right (by decide) ((le_max_right _ _).trans
-      (Nat.le_mul_of_pos_right _ (by positivity)))
-  apply (h r (by omega)).trans
-  apply (Nat.factorial_le_pow _).trans
-  apply le_trans (Nat.pow_le_pow_left (Nat.lt_two_pow_self (n:=r+1)).le (r+1))
-  rw [← pow_mul]
-  apply Nat.pow_le_pow_right (by decide)
-  apply le_trans _ (Nat.mul_le_mul_right _ (le_max_left _ _))
-  nlinarith
-
 theorem exp_cost :
     ∃ k : ℕ, ∀ b : ℕ, 2 ≤ b → Real.exp (b / Real.log b) ≤ (2:ℝ)^(k*b) := by
   obtain ⟨k,hk⟩ := exists_nat_gt (Real.exp (1/Real.log 2))
@@ -40,37 +19,54 @@ theorem exp_cost :
   rw [← Real.exp_nat_mul, Real.exp_le_exp, ← mul_div_assoc,mul_one]
   exact div_le_div_of_nonneg_left (Nat.cast_nonneg _) v u
 
-theorem digit_bound {n a : ℕ} (code : (Fin (n/3) → Fin 3) ↪ (Fin a → Fin 3)) :
-    n ≤ 3*a+2 := by
-  have k := Nat.card_le_card_of_injective _ code.injective
-  simp only [Nat.card_fun, Nat.card_fin] at k
-  have := (Nat.pow_le_pow_iff_right (by decide : 1 < (3:ℕ))).mp k
-  omega
+/-- The multiplicity bound, for constants that come before the dimension. -/
+def spare (c : ℕ) := (8*c)^2 * (8:ℕ).factorial
 
-theorem multiplicity {c b n a r : ℕ} (pb : 1 ≤ b) (pn : 4 ≤ n)
-    (ar : a*r = b) (size : n ≤ 3*a+2)
-    (green : (b:ℝ) ≤ c*(n:ℝ)*(Real.log b)^4) : r^2 ≤ factor c * b := by
+theorem log_eighth {b : ℕ} (pb : 1 ≤ b) : (Real.log b)^8 ≤ (8:ℕ).factorial * b := by
   have bp : (0:ℝ) < b := Nat.cast_pos.mpr pb
-  have rn : (r:ℝ)*n ≤ 6*b := by
-    have aux := Nat.mul_le_mul_left r (show n ≤ 6*a by omega)
-    have : r*n ≤ 6*b := by nlinarith
-    exact_mod_cast this
-  have aux : (r:ℝ) ≤ (6*c:ℝ)*(Real.log b)^4 := by
+  have h := Real.pow_div_factorial_le_exp _
+    (Real.log_nonneg (by exact_mod_cast pb : (1:ℝ) ≤ b)) 8
+  rw [Real.exp_log bp,div_le_iff₀ (by positivity)] at h
+  rwa [mul_comm]
+
+theorem few_copies {c b n r : ℕ} (pb : 1 ≤ b) (size : n*r ≤ 8*b)
+    (green : (b:ℝ) ≤ c*(n:ℝ)*(Real.log b)^4) : r^2 ≤ spare c * b := by
+  have bp : (0:ℝ) < b := Nat.cast_pos.mpr pb
+  have rn : (n:ℝ)*r ≤ 8*b := by exact_mod_cast size
+  have aux : (r:ℝ) ≤ (8*c:ℝ)*(Real.log b)^4 := by
     apply le_of_mul_le_mul_right _ bp
     calc
       _ ≤ (r:ℝ)*(c*(n:ℝ)*(Real.log b)^4) := mul_le_mul_of_nonneg_left green (Nat.cast_nonneg _)
-      _ = ((r:ℝ)*n)*((c:ℝ)*(Real.log b)^4) := by ring
-      _ ≤ (6*b)*((c:ℝ)*(Real.log b)^4) := mul_le_mul_of_nonneg_right rn (by positivity)
+      _ = ((n:ℝ)*r)*((c:ℝ)*(Real.log b)^4) := by ring
+      _ ≤ (8*b)*((c:ℝ)*(Real.log b)^4) := mul_le_mul_of_nonneg_right rn (by positivity)
       _ = _ := by ring
-  have log8 := Real.pow_div_factorial_le_exp _
-    (Real.log_nonneg (by exact_mod_cast pb : (1:ℝ) ≤ b)) 8
-  rw [Real.exp_log bp,div_le_iff₀ (by positivity)] at log8
-  have f : (r:ℝ)^2 ≤ (6*c:ℝ)^2 * (8:ℕ).factorial * b := by
+  have f : (r:ℝ)^2 ≤ (8*c:ℝ)^2 * (8:ℕ).factorial * b := by
     apply le_trans (pow_le_pow_left₀ (Nat.cast_nonneg _) aux 2)
     rw [mul_pow,← pow_mul]
-    apply le_trans (mul_le_mul_of_nonneg_left log8 (sq_nonneg (6*(c:ℝ))))
+    apply le_trans (mul_le_mul_of_nonneg_left (log_eighth pb) (sq_nonneg (8*(c:ℝ))))
     exact le_of_eq (by ring)
-  unfold factor
+  unfold spare
   exact_mod_cast f
+
+/-- In large dimensions the alternating subgroup has large degree. -/
+theorem large_degree {c b n : ℕ} (pb : 1 ≤ b) (big : (7*c)^2*(8:ℕ).factorial < b)
+    (green : (b:ℝ) ≤ c*(n:ℝ)*(Real.log b)^4) : 7 ≤ n := by
+  by_contra! small
+  have bp : (0:ℝ) < b := Nat.cast_pos.mpr pb
+  have n7 : (n:ℝ) ≤ 7 := by exact_mod_cast small.le
+  have h : (b:ℝ) ≤ (7*c:ℝ)*(Real.log b)^4 := green.trans (by
+    have : (c:ℝ)*n ≤ 7*c := by
+      rw [mul_comm]; exact mul_le_mul_of_nonneg_right n7 (Nat.cast_nonneg _)
+    exact mul_le_mul_of_nonneg_right this (by positivity))
+  have s := pow_le_pow_left₀ bp.le h 2
+  rw [mul_pow, ← pow_mul] at s
+  have t := s.trans (mul_le_mul_of_nonneg_left (log_eighth pb) (sq_nonneg (7*(c:ℝ))))
+  have u : (b:ℝ) ≤ (7*c:ℝ)^2*(8:ℕ).factorial := by
+    apply le_of_mul_le_mul_right _ bp
+    calc (b:ℝ)*b = b^2 := (sq _).symm
+      _ ≤ _ := t
+      _ = _ := by ring
+  have : b ≤ (7*c)^2*(8:ℕ).factorial := by exact_mod_cast u
+  omega
 
 end Delone

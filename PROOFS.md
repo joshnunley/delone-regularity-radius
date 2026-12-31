@@ -1,6 +1,6 @@
 # From the paper to the Lean statements
 
-All names below are in `Delone`. Consult [Statements.lean](Statements.lean) and its [captured output](evidence/statements.txt) for the quantifiers. The paper’s section names locate written proofs that supply inputs. In particular, the principal linear estimate has two levels of conditional formal verification.
+All names below are in `Delone`. Consult [Statements.lean](Statements.lean) and its [captured output](evidence/statements.txt) for the quantifiers. The linear upper bounds have one hypothesis, Green’s theorem on large primitive groups, described in section 4. Everything else is proved.
 
 ## 1. What the recognition theorem says
 
@@ -16,7 +16,9 @@ The paper’s linear recognition theorem is [`radius`](Delone/Radius.lean), cond
 
 In the last clause, every site of **Y** must have a pointed ρ-match into X. There is no common covering bound and no assumption that all types in X occur in Y. [Propagation](Delone/Propagation.lean) proves this direction for the same map along every edge.
 
-[`criterion`](Delone/Blocks.lean) derives the recognition theorem, one-type case and regular-set drop bound with **one integer B before all dimensions, type counts and sets**, from the more detailed structural inputs below. Both this theorem and `uniform_radius` leave the spacing out of the constant. [`order`](Delone/Order.lean) additionally assumes `LowerExamples d` at each dimension to derive both bounds on the infimum. This input is the cited family of nonregular examples, normalized to radius (2d − ε)R. Existence of those examples and their attribution are in the paper’s introduction.
+[`main_results`](Delone/Main.lean) assumes `GreenAlternating` and gives the recognition theorem, both bounds on the optimal multiplier, both bounds on the maximal drop and the expanding window with **one integer B before all dimensions, type counts and sets**. The spacing does not enter the constant. [`quadratic_radius`](Delone/Packing.lean) is the recognition theorem without the hypothesis, with B replaced by 5d.
+
+[`regularityRadius`](Delone/Order.lean) is the infimum in display (1.2), over all s > 0 such that one type at radius sR forces regularity for every Delone set in dimension d with exact covering radius R. [`radius_lower`](Delone/Sharp.lean) is the lower bound 2d for every d ≥ 1. It uses the quadratic bound only to know that the infimum is over a nonempty set.
 
 ## 2. From local stability to global symmetry
 
@@ -40,26 +42,43 @@ The proposition on separation is [`separation`](Delone/Separation.lean). Its rep
 
 ## 4. Short chains in separated finite groups
 
-`LinearBound B` concerns all positive dimensions and every finite subgroup of the real orthogonal group whose only element with deviation at most 1/8 is the identity. [Radius](Delone/Radius.lean) applies it to the **image** of the actual finite patch stabilizer and proves the pullback to the centered motions.
+`LinearBound B` concerns all positive dimensions and every finite subgroup of the real orthogonal group whose only element with deviation at most 1/8 is the identity. [Radius](Delone/Radius.lean) applies it to the **image** of the actual finite patch stabilizer and proves the pullback to the centered motions. `Short G n` says that every chain of subgroups of G has at most n strict steps. [FiniteChain](Delone/FiniteChain.lean) proves `cap_finite`, identifying the prefix formulation of a cap with testing all finite descending chains including repeats.
 
-[Blocks](Delone/Blocks.lean) proves `linear_bound` from **two inputs**. Neither is declared as an axiom.
+### The one cited input
 
-1. `PermutationBound` is the 2n chain-length upper bound for the symmetric group on n positive letters used from Cameron–Solomon–Turull. [FiniteChain](Delone/FiniteChain.lean) proves `cap_finite`, identifying the prefix formulation of a cap with testing all finite descending chains including repeats.
-2. `RepresentationInput` supplies a single Jordan index function j and absolute natural parameters c and T before all dimensions and groups. The account below explains how the paper’s complex representation arguments are to supply its fields. Construction of these data from those arguments is **written**.
+[`GreenAlternating`](Delone/Green.lean) is Proposition 4.2 of B. Green, *On the width of transitive sets: bounds on matrix coefficients of finite groups*, in the corrected version arXiv:1802.01904v3. In Lean it reads as follows. There are natural numbers c and b₀ such that for every b ≥ b₀ and every finite primitive group P of isometries of ℂᵇ whose scalar subgroup has index at least exp(b/log b), there are n with b ≤ c·n·(log b)⁴ and a normal subgroup of P isomorphic to the alternating group on n letters. `Primitive` is Green’s definition. P permutes no decomposition of ℂᵇ into a direct sum of more than one nonzero subspace, orthogonal or not. The published proof uses the classification of finite simple groups. The hypothesis is an ordinary argument of the theorems, not a Lean declaration without proof, and the audit rejects any dependence on it outside `main_results`, `order`, `criterion`, `linear_bound` and `primitive_linear`.
 
-### Supplying the representation fields
+### Chains in symmetric groups
 
-- For each finite U ≤ O(d), complexify and choose the irreducible decompositions and maximal systems of blocks in “From primitive actions to the full group.” The representation inputs are requested even before separation. `Blocks` needs positive block dimensions summing to d, the block permutation map σ, the projective groups Qᵢ and maps from ker σ to Qᵢ. Take Qᵢ to be the scalar quotient of the **setwise stabilizer image** on block i. Its primitivity is the written maximality argument. The maps out of ker σ need not be surjective.
-- [Primitive](Delone/Primitive.lean) asks for each Q to be a surjective image of a finite group P with every abelian normal subgroup in the kernel (`Scalars`). Use the primitive image and its quotient by the scalar subgroup. The isotypic argument and Schur’s lemma are written. For degrees b ≤ T, supply Jordan’s abelian normal subgroup of index at most j(b). For b ≥ 2, cardinality at most exp(b/log b) is a separate branch. For larger exceptional quotients use `AlternatingCase`.
-- In this last branch N is the alternating normal subgroup from Green, D its normal centralizer in P. Supply the conjugation map from Q to the symmetric group on n > 15 letters with kernel contained in the image of D, the index bound [P : ND] ≤ 2, and commutation of N and D. These use the stated automorphism result. For the restriction consisting of r copies of degree a, supply ar = b and the injection from strings of ⌊n/3⌋ ternary digits to a ternary digits. This is precisely the faithful diagonal-character step for disjoint triples. The Schur embedding and Jordan give an abelian normal subgroup in D of index at most j(r).
-- The uniform condition `JordanSize` asks for j(r) ≤ (r+1)! for r ≥ 71. Take a natural c at least the reciprocal of Green’s positive constant so b ≤ c n (log b)⁴, and enlarge the absolute cutoff T as in “The primitive quotient.” The cited theorems and this choice are external inputs. The Lean proof does not use the alternative announced structure theorem discussed in the paper.
-- For the joint kernel of the projective maps, `Spectrum` supplies angles in [0,2π) on all h blocks. For each quotient a⁻¹b and each real vector v, orthogonally resolve v in its complex unitary eigenspaces. Each eigenvalue is a quotient of block phases since the blocks span. Associate each eigenspace to one block carrying that ratio, aggregating squared projection lengths into nonnegative weights. These sum to ‖v‖². Multiplication by each eigenvalue minus one contributes a factor 2(1−cos θ) to the squared displacement, as required in [Sectors](Delone/Sectors.lean). Equal eigenvalues need only one assigned block. No orthogonality of the original block decomposition is assumed. Complexification, spectral resolution and the assignment of eigenvalues to blocks remain written.
+[`perm_linear`](Delone/Linear.lean) proves that chains in the symmetric group on n letters have at most 300n steps. The theorem of Cameron, Solomon and Turull cited in the paper gives a better constant, below 2n, and uses the classification. The elementary proof is by induction on n and has these steps.
 
-### What follows in Lean
+- [Index](Delone/Index.lean) bounds a chain in G by a chain in any subgroup H and log₂ of the index of H. H need not be normal.
+- An intransitive or imprimitive group is bounded through its orbits or blocks ([`class_bound`](Delone/Linear.lean), [Pairs](Delone/Pairs.lean)).
+- For a primitive group that is not doubly transitive, [Split](Delone/Split.lean) follows Babai’s argument (*On the order of uniprimitive permutation groups*, 1981). Any two points are separated by at least a constant times √n points, so [a few random points](Delone/Cover.lean) form a base of size O(√n log n).
+- For a doubly transitive group without the alternating group, [`moves_many`](Delone/Bochert.lean) is a bound of Bochert’s kind. Every element other than 1 moves more than n/8 points. [`not_highly`](Delone/Cycles.lean) then bounds the degree of transitivity, following an argument of Babai and Seress with primes from Bertrand’s postulate. After fixing points the group is still transitive and no longer doubly transitive, and the previous cases apply.
 
-[Chains](Delone/Chains.lean), [Length](Delone/Length.lean) and [Products](Delone/Products.lean) prove the image/kernel test for strict inclusion, extension and product bounds, subgroup and isomorphism transfer and the power-of-two order bound. [Core](Delone/Core.lean) proves the centralizer bound through the normal core. The index-two premise reduces the calculation to two conjugates. The core goes **inside** the scalar kernel. Mathlib’s subgroup index inequality for an intersection gives the square of the Jordan bound.
+### Primitive quotients
 
-[Growth](Delone/Growth.lean) proves the digit bound n ≤ 3a+2 and the uniform estimates, using a deliberately coarse inequality (log b)⁸ ≤ 8! b to bound r² by an absolute multiple of b. It bounds j(r) by 2 raised to a constant times r². [Primitive](Delone/Primitive.lean) combines all three cases into one projective constant C. [Sectors](Delone/Sectors.lean) constructs the half-open sector labels and uses the supplied spectral identity to prove joint injectivity and the bound 64ʰ. [Blocks](Delone/Blocks.lean) then gives B = C+8. No individual projection is assumed separated.
+[`primitive_linear`](Delone/Green.lean) is the lemma on the primitive quotient.
+
+- [Splitting](Delone/Splitting.lean) proves that primitive groups are irreducible and that their commutative normal subgroups are scalar.
+- In place of Jordan’s theorem with Collins’s bound, [`nearby_index`](Delone/Jordan.lean) uses the classical argument with short commutators and volume. The elements within a small distance of the identity generate a commutative normal subgroup, of index at most 17^(2r²) in dimension r. This is much larger than the bound (r+1)! in the paper, but only a bound whose logarithm is polynomial in r is needed.
+- [Automorphisms](Delone/Automorphisms.lean) proves for n ≥ 7 that every automorphism of the alternating group is conjugation by a unique permutation. Hence P acts on n letters with the centralizer D of the alternating subgroup N as kernel, and [P : ND] ≤ 2.
+- For the multiplicity, the paper restricts to disjoint three-cycles and bounds the number r of copies of the irreducible module. Lean uses commuting [involutions](Delone/Involutions.lean) instead. They cut out a nonzero subspace Y of dimension r with n·r ≤ 8b, which D preserves (`small_block`). This replaces the decomposition into copies and Schur’s lemma.
+- `core_scalar` shows that a normal core of the nearly trivial elements of D on Y is scalar. [Core](Delone/Core.lean) bounds the index through the two conjugates, as in the paper. [Growth](Delone/Growth.lean) proves r² = O(b) from r = O((log b)⁴).
+
+### From primitive actions to the full group
+
+- [Complexify](Delone/Complexify.lean) extends real isometries to ℂᵈ with the same operator bound.
+- [`primitive_blocks`](Delone/Refine.lean) takes a permuted decomposition with the largest number of summands. The paper first decomposes into irreducible modules. That step is not needed, since transitivity on the blocks is not used. Each setwise stabilizer acts primitively on its summand, by refinement of the decomposition.
+- [`scalar_size`](Delone/Scalar.lean) bounds the group acting by scalars on all h blocks by 64ʰ. Equal labels in the 64 [sectors](Delone/Sectors.lean) for all blocks give an element whose eigenvalues are all near 1. The eigenspaces of an isometry are orthogonal, although the blocks need not be.
+- [Blocks](Delone/Blocks.lean) combines the action on blocks, the primitive quotients and the joint kernel. [Chains](Delone/Chains.lean), [Length](Delone/Length.lean) and [Products](Delone/Products.lean) prove the extension and product bounds.
+
+### Lower examples
+
+- [Layers](Delone/Layers.lean) defines the layered sets of Engel in the form given by Baburin et al. (*On the origin of crystallinity*, 2018). Layers of a cubic lattice are stacked at distance 2, and after every second layer one horizontal coordinate moves by a quarter of a period. [`layered_regular`](Delone/Layers.lean) proves transitivity of the set with periodic shifts. [`layered_types`](Delone/Layers.lean) proves that the set with one shift reversed has a single type of patch at every radius below 2d. The covering radius is slightly larger than 1.
+- [`layered_irregular`](Delone/Sharp.lean) proves that this second set is not regular. For d = 1 the example has one exceptional gap, as in the paper. [`lower_examples`](Delone/Sharp.lean) combines both cases with exact covering radii.
+- [`lower_drops`](Delone/Strict.lean) proves for the regular layered set that the pointed symmetry groups drop at each of the first d − 2 steps. [`maxDrops`](Delone/Main.lean) is the supremum over all regular sets, and `maxDrops_lower` and `maxDrops_le` are the two bounds in the corollary. The supremum is over a set that is bounded in every dimension by the volume argument.
 
 ## 5. Reconstruction from one expanding window
 

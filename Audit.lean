@@ -5,7 +5,15 @@ open Lean Delone
 run_cmd do
   let env ← getEnv
   let targets : List (Name × List Name) := [
-    (``Delone.order, [``Delone.scale_lower, ``Delone.scale_upper, ``Delone.linear_bound]),
+    (``Delone.main_results, [``GreenAlternating, ``Delone.linear_bound, ``Delone.radius, ``radius_lower,
+      ``scale_upper, ``maxDrops_lower, ``maxDrops_le, ``Delone.window]),
+    (``Delone.order, [``GreenAlternating, ``Delone.scale_lower, ``Delone.scale_upper, ``Delone.linear_bound,
+      ``lower_examples]),
+    (``Delone.radius_lower, [``scale_lower, ``packed_degree, ``lower_examples_one, ``lower_examples_large,
+      ``layered_exact, ``layered_types, ``layered_irregular, ``gapped_exact, ``gapped_types,
+      ``gapped_irregular]),
+    (``Delone.maxDrops_lower, [``lower_drops, ``lower_steps, ``layered_regular, ``strict_drop, ``packed_degree]),
+    (``Delone.quadratic_radius, [``packed_cap, ``radius_at]),
     (``Delone.cap_finite, [``Delone.cost_changes]),
     (``Delone.Controls.lattice_window, [``Controls.lattice, ``Controls.translates, ``prescribed_window]),
     (``Delone.Controls.endpoints, [``K,``H,``q]),
@@ -23,8 +31,15 @@ run_cmd do
       ``Delone.locate, ``Delone.selected_orbits, ``Delone.output_visible, ``Delone.stabilize_index,
       ``Delone.separation, ``Delone.can_link]),
     (``Delone.criterion, [``Delone.linear_bound, ``Delone.radius, ``transitivity, ``regular_drops]),
-    (``Delone.linear_bound, [``primitive_linear, ``central_index, ``Delone.multiplicity, ``digit_bound,
-      ``exp_cost, ``jordan_cost, ``spectral_size, ``sector_close, ``projective_short]),
+    (``Delone.linear_bound, [``GreenAlternating, ``primitive_linear, ``primitive_blocks, ``summands,
+      ``near_dev, ``scalar_size, ``sector_close, ``perm_linear, ``projective_short]),
+    (``Delone.primitive_linear, [``GreenAlternating, ``green_transport, ``alternating_short, ``scalar_index,
+      ``natural_action, ``small_common, ``central_index, ``core_scalar, ``Primitive.irreducible,
+      ``Primitive.scalar, ``exp_cost, ``few_copies, ``perm_linear]),
+    (``Delone.perm_linear, [``split_large, ``uniprimitive_base, ``partition, ``Local.base, ``moves_many,
+      ``not_highly, ``proper_cap, ``short_perm]),
+    (``Delone.nearby_index, [``packing]),
+    (``Delone.natural_action, [``auto_three, ``linked, ``generate_three, ``auto_inner]),
     (``Delone.central_index, [``core_index, ``two_cosets]),
     (``Delone.product_short, [``family_cap, ``Cap.extension, ``same_subgroup]),
     (``Delone.cap_card, [``chain_power, ``strict_card]),
@@ -34,11 +49,11 @@ run_cmd do
     (``Delone.separation, [``Data.fixed_ne, ``Data.local_commute, ``fixed_point, ``Match.carry,
       ``common_index, ``all_centers, ``Data.joined, ``centered_bounded]),
     (``Delone.stabilize, [``type_cost, ``Few.refine, ``Few.reps, ``Match.transfer, ``cost_family]),
-    (``Delone.radius, [``separation, ``FreeAt.cap, ``stabilize, ``radius_bound, ``Plateau.propagate,
+    (``Delone.radius, [``separation, ``FreeAt.cap_at, ``stabilize, ``radius_bound, ``Plateau.propagate,
       ``Plateau.other, ``Plateau.same, ``Plateau.rigid, ``Plateau.eq_orbits]),
     (``Delone.uniform_radius, [``Delone.radius]),
-    (``Delone.transitivity, [``Delone.radius, ``one_type]),
-    (``Delone.regular_drops, [``separation, ``finite_drops, ``grid_step, ``cap_cost])]
+    (``Delone.transitivity, [``transitivity_at, ``radius_at, ``one_type]),
+    (``Delone.regular_drops, [``regular_drops_at, ``separation, ``finite_drops, ``grid_step, ``cap_cost])]
   for (root, requirements) in targets do
     let axioms ← collectAxioms root
     for ax in axioms do
@@ -61,7 +76,11 @@ run_cmd do
         todo := dep :: todo
     for n in requirements do
       unless seen.contains n do throwError "{root} missing expected dependency {n}"
-    if root == ``Delone.prescribed_window then
-      for n in [``Delone.LinearBound, ``Delone.PermutationBound, ``Delone.RepresentationInput] do
-        if seen.contains n then throwError "unexpected dependency on {n}"
+    -- everything except the consequences of the linear bound is free of the cited input
+    unless [``Delone.main_results, ``Delone.order, ``Delone.criterion, ``Delone.linear_bound,
+        ``Delone.primitive_linear].contains root do
+      if seen.contains ``GreenAlternating then throwError "unexpected dependency on Green's theorem"
+    if [``Delone.prescribed_window, ``Delone.quadratic_radius, ``Delone.radius_lower,
+        ``Delone.maxDrops_lower].contains root then
+      if seen.contains ``LinearBound then throwError "unexpected dependency on the linear bound"
     logInfo m!"checked {count} project constants for {root}, axioms {axioms}"

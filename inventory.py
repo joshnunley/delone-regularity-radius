@@ -9,11 +9,13 @@ MATHLIB = "d13f23b723b8a846827a245b89c10fc7d3f11612"
 REPORTS = {"Audit": "evidence/dependencies.txt", "Statements": "evidence/statements.txt"}
 SOURCES = {"Audit", "Delone", "Statements"}
 ROOTS = {
-    "order", "match_iff", "cap_card", "product_short", "central_index", "Data.local_commute",
-    "separation", "stabilize", "radius", "uniform_radius", "transitivity", "regular_drops",
-    "linear_bound", "criterion", "window", "prescribed_window", "finite_search", "cap_finite",
+    "main_results", "order", "radius_lower", "maxDrops_lower", "quadratic_radius", "cap_finite",
     "Controls.lattice_window", "Controls.endpoints", "Controls.tangent", "Controls.missed_last",
-    "Controls.decreasing", "Controls.unrelated", "Controls.joint_only", "Controls.forward_fails"
+    "Controls.decreasing", "Controls.unrelated", "Controls.joint_only", "Controls.forward_fails",
+    "finite_search", "prescribed_window", "window", "criterion", "linear_bound", "primitive_linear",
+    "perm_linear", "nearby_index", "natural_action", "central_index", "product_short", "cap_card",
+    "match_iff", "Data.local_commute", "separation", "stabilize", "radius", "uniform_radius",
+    "transitivity", "regular_drops"
 }
 AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 

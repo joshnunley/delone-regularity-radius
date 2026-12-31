@@ -5,11 +5,6 @@ noncomputable section
 namespace Delone
 variable {P Q : Type*} [Group P] [Group Q]
 
-def AbelianPart (A : Subgroup P) := ∀ x ∈ A, ∀ y ∈ A, Commute x y
-
-def Scalars (q : P →* Q) :=
-  ∀ W : Subgroup P, W.Normal → AbelianPart W → W ≤ q.ker
-
 theorem core_index [Finite P] {A A' W : Subgroup P} {j : ℕ}
     (a : A.index ≤ j) (b : A'.index ≤ j) (incl : A ⊓ A' ≤ W) : W.index ≤ j^2 := by
   have u := Subgroup.relIndex_le_of_le_left (L := ⊤) incl (by
@@ -27,17 +22,14 @@ theorem two_cosets [Finite P] (H : Subgroup P) (e : H.index ≤ 2) :
   have k := Subgroup.index_eq_one.mp (show H.index = 1 by omega)
   exact ⟨1,fun u => Or.inr (by rw [k]; trivial)⟩
 
-theorem central_index [Finite P] (q : P →* Q) (scalar : Scalars q)
+/-- A subgroup of the centralizer whose core in the whole group is scalar has small index
+modulo scalars, because it has at most two conjugates. -/
+theorem central_index [Finite P] (q : P →* Q)
     (N D : Subgroup P) [D.Normal] (central : ∀ n ∈ N, ∀ x ∈ D, Commute n x)
-    (two : (N ⊔ D).index ≤ 2) (A : Subgroup D) [A.Normal] (ab : AbelianPart A)
+    (two : (N ⊔ D).index ≤ 2) (A : Subgroup D) [A.Normal]
+    (core : (A.map D.subtype).normalCore ≤ q.ker)
     {j : ℕ} (idx : A.index ≤ j) : Nat.card (q.domRestrict D).range ≤ j^2 := by
   let T := A.map D.subtype
-  have core : T.normalCore ≤ q.ker := by
-    apply scalar _ inferInstance
-    intro x hx y hy
-    obtain ⟨u,hu,rfl⟩ := Subgroup.mem_map.mp (T.normalCore_le hx)
-    obtain ⟨v,hv,rfl⟩ := Subgroup.mem_map.mp (T.normalCore_le hy)
-    exact (ab u hu v hv).map D.subtype
   have keeps (b : P) (hb : b ∈ N ⊔ D) (x : D) (hx : x ∈ A) :
       b * x.val * b⁻¹ ∈ T := by
     obtain ⟨n,hn,z,hz,rfl⟩ := Subgroup.mem_sup_of_normal_right.mp hb

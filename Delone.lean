@@ -1,9 +1,5 @@
-import Delone.Radius
+import Delone.Main
 import Delone.Length
-import Delone.Core
-import Delone.Blocks
-import Delone.Window
 import Delone.Prescribed
 import Delone.Example
 import Delone.FiniteChain
-import Delone.Order

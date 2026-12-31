@@ -1,4 +1,5 @@
-import Delone.Blocks
+import Delone.Radius
+import Delone.Products
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.MeasureTheory.Measure.Real
 
@@ -85,5 +86,12 @@ theorem packed_cap (U : Subgroup (Orth d)) [Finite U] (s : Separated U) :
   apply (separated_card U s).trans
   rw [mul_assoc,← sq,pow_mul]
   exact Nat.pow_le_pow_left (by decide) _
+
+theorem packed_degree : DegreeBound d (5*d) := fun U _ s => packed_cap U s
+
+/-- The recognition theorem with a radius quadratic in the dimension needs no input. -/
+theorem quadratic_radius {m : ℕ} {X : Set (E d)} {R ρ : ℝ} (hd : 1 ≤ d) (hm : 1 ≤ m)
+    (a : Data X R) (big : K (5*d) * (m:ℝ) * (d:ℝ) * R ≤ ρ) (f : Few X ρ m) :
+    Conclusion X ρ m := radius_at packed_degree (by omega) hd hm a big f
 
 end Delone
